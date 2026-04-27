@@ -204,6 +204,7 @@ def _handle_send(args):
         "whatsapp": Platform.WHATSAPP,
         "signal": Platform.SIGNAL,
         "bluebubbles": Platform.BLUEBUBBLES,
+        "sendblue": Platform.SENDBLUE,
         "qqbot": Platform.QQBOT,
         "matrix": Platform.MATRIX,
         "mattermost": Platform.MATTERMOST,
@@ -569,6 +570,8 @@ async def _send_to_platform(platform, pconfig, chat_id, message, thread_id=None,
             result = await _send_wecom(pconfig.extra, chat_id, chunk)
         elif platform == Platform.BLUEBUBBLES:
             result = await _send_bluebubbles(pconfig.extra, chat_id, chunk)
+        elif platform == Platform.SENDBLUE:
+            result = await _send_sendblue(pconfig.extra, chat_id, chunk)
         elif platform == Platform.QQBOT:
             result = await _send_qqbot(pconfig, chat_id, chunk)
         else:
@@ -1386,6 +1389,33 @@ async def _send_bluebubbles(extra, chat_id, message):
             await adapter.disconnect()
     except Exception as e:
         return _error(f"BlueBubbles send failed: {e}")
+
+
+async def _send_sendblue(extra, chat_id, message):
+    """Send via Sendblue iMessage/SMS API using the adapter's REST API."""
+    try:
+        from gateway.platforms.sendblue import SendBlueAdapter, check_sendblue_requirements
+        if not check_sendblue_requirements():
+            return {"error": "Sendblue requirements not met (need aiohttp + httpx)."}
+    except ImportError:
+        return {"error": "Sendblue adapter not available."}
+
+    try:
+        from gateway.config import PlatformConfig
+        pconfig = PlatformConfig(extra=extra)
+        adapter = SendBlueAdapter(pconfig)
+        connected = await adapter.connect()
+        if not connected:
+            return _error("Sendblue: failed to connect")
+        try:
+            result = await adapter.send(chat_id, message)
+            if not result.success:
+                return _error(f"Sendblue send failed: {result.error}")
+            return {"success": True, "platform": "sendblue", "chat_id": chat_id, "message_id": result.message_id}
+        finally:
+            await adapter.disconnect()
+    except Exception as e:
+        return _error(f"Sendblue send failed: {e}")
 
 
 async def _send_feishu(pconfig, chat_id, message, media_files=None, thread_id=None):

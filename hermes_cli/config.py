@@ -48,6 +48,10 @@ _EXTRA_ENV_KEYS = frozenset({
     "WEIXIN_HOME_CHANNEL", "WEIXIN_HOME_CHANNEL_NAME", "WEIXIN_DM_POLICY", "WEIXIN_GROUP_POLICY",
     "WEIXIN_ALLOWED_USERS", "WEIXIN_GROUP_ALLOWED_USERS", "WEIXIN_ALLOW_ALL_USERS",
     "BLUEBUBBLES_SERVER_URL", "BLUEBUBBLES_PASSWORD",
+    "SENDBLUE_API_KEY", "SENDBLUE_API_SECRET", "SENDBLUE_API_BASE",
+    "SENDBLUE_HOME_CHANNEL", "SENDBLUE_HOME_CHANNEL_NAME",
+    "SENDBLUE_WEBHOOK_HOST", "SENDBLUE_WEBHOOK_PORT", "SENDBLUE_WEBHOOK_PATH",
+    "SENDBLUE_ALLOWED_USERS", "SENDBLUE_ALLOW_ALL_USERS", "SENDBLUE_DEFAULT_NUMBER",
     "QQ_APP_ID", "QQ_CLIENT_SECRET", "QQBOT_HOME_CHANNEL", "QQBOT_HOME_CHANNEL_NAME",
     "QQ_HOME_CHANNEL", "QQ_HOME_CHANNEL_NAME",  # legacy aliases (pre-rename, still read for back-compat)
     "QQ_ALLOWED_USERS", "QQ_GROUP_ALLOWED_USERS", "QQ_ALLOW_ALL_USERS", "QQ_MARKDOWN_SUPPORT",
@@ -1755,6 +1759,39 @@ OPTIONAL_ENV_VARS = {
     "BLUEBUBBLES_ALLOW_ALL_USERS": {
         "description": "Allow all BlueBubbles users without allowlist",
         "prompt": "Allow All BlueBubbles Users",
+        "category": "messaging",
+    },
+    "SENDBLUE_API_KEY": {
+        "description": "Sendblue API key for iMessage/SMS integration",
+        "prompt": "Sendblue API Key",
+        "url": "https://dashboard.sendblue.com",
+        "category": "messaging",
+    },
+    "SENDBLUE_API_SECRET": {
+        "description": "Sendblue API secret",
+        "prompt": "Sendblue API Secret",
+        "password": True,
+        "category": "messaging",
+    },
+    "SENDBLUE_API_BASE": {
+        "description": "Sendblue API base URL (default: https://api.sendblue.co/api)",
+        "prompt": "Sendblue API Base URL",
+        "category": "messaging",
+        "advanced": True,
+    },
+    "SENDBLUE_DEFAULT_NUMBER": {
+        "description": "Default phone number for sending messages",
+        "prompt": "Default phone number (optional)",
+        "category": "messaging",
+    },
+    "SENDBLUE_ALLOWED_USERS": {
+        "description": "Comma-separated phone numbers allowed to use the bot",
+        "prompt": "Allowed phone numbers (comma-separated)",
+        "category": "messaging",
+    },
+    "SENDBLUE_ALLOW_ALL_USERS": {
+        "description": "Allow all Sendblue users without allowlist",
+        "prompt": "Allow All Sendblue Users",
         "category": "messaging",
     },
     "QQ_APP_ID": {

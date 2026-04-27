@@ -2164,6 +2164,59 @@ def _setup_bluebubbles():
     print_info("   Install: https://docs.bluebubbles.app/helper-bundle/installation")
 
 
+def _setup_sendblue():
+    """Configure Sendblue iMessage/SMS gateway."""
+    print_header("Sendblue (iMessage/SMS)")
+    existing = get_env_value("SENDBLUE_API_KEY")
+    if existing:
+        print_info("Sendblue: already configured")
+        if not prompt_yes_no("Reconfigure Sendblue?", False):
+            return
+
+    print_info("Connects Hermes to iMessage and SMS via Sendblue — a cloud API.")
+    print_info("   Requires a Sendblue account: https://dashboard.sendblue.com")
+    print()
+
+    api_key = prompt("Sendblue API Key")
+    if not api_key:
+        print_warning("API Key is required — skipping Sendblue setup")
+        return
+    save_env_value("SENDBLUE_API_KEY", api_key)
+
+    api_secret = prompt("Sendblue API Secret", password=True)
+    if not api_secret:
+        print_warning("API Secret is required — skipping Sendblue setup")
+        return
+    save_env_value("SENDBLUE_API_SECRET", api_secret)
+    print_success("Sendblue credentials saved")
+
+    print()
+    print_info("🔒 Security: Restrict who can message your bot")
+    allowed_users = prompt("Allowed phone numbers (comma-separated, leave empty for open access)")
+    if allowed_users:
+        save_env_value("SENDBLUE_ALLOWED_USERS", allowed_users.replace(" ", ""))
+        print_success("Sendblue allowlist configured")
+    else:
+        print_info("⚠️  No allowlist set — anyone who texts your number can use the bot!")
+
+    print()
+    print_info("📬 Home Channel: phone number for cron job delivery and notifications.")
+    home_channel = prompt("Home channel number (leave empty to set later)")
+    if home_channel:
+        save_env_value("SENDBLUE_HOME_CHANNEL", home_channel)
+
+    print()
+    print_info("Advanced settings (defaults are fine for most setups):")
+    if prompt_yes_no("Configure webhook listener settings?", False):
+        webhook_port = prompt("Webhook listener port (default: 8646)")
+        if webhook_port:
+            try:
+                save_env_value("SENDBLUE_WEBHOOK_PORT", str(int(webhook_port)))
+                print_success(f"Webhook port set to {webhook_port}")
+            except ValueError:
+                print_warning("Invalid port number, using default 8646")
+
+
 def _setup_qqbot():
     """Configure QQ Bot (Official API v2) via gateway setup."""
     from hermes_cli.gateway import _setup_qqbot as _gateway_setup_qqbot
@@ -2233,6 +2286,7 @@ _GATEWAY_PLATFORMS = [
     ("WeCom Callback (Self-Built App)", "WECOM_CALLBACK_CORP_ID", _setup_wecom_callback),
     ("Weixin (WeChat)", "WEIXIN_ACCOUNT_ID", _setup_weixin),
     ("BlueBubbles (iMessage)", "BLUEBUBBLES_SERVER_URL", _setup_bluebubbles),
+    ("Sendblue (iMessage/SMS)", "SENDBLUE_API_KEY", _setup_sendblue),
     ("QQ Bot", "QQ_APP_ID", _setup_qqbot),
     ("Webhooks (GitHub, GitLab, etc.)", "WEBHOOK_ENABLED", _setup_webhooks),
 ]
@@ -2285,6 +2339,7 @@ def setup_gateway(config: dict):
         or get_env_value("WECOM_BOT_ID")
         or get_env_value("WEIXIN_ACCOUNT_ID")
         or get_env_value("BLUEBUBBLES_SERVER_URL")
+        or get_env_value("SENDBLUE_API_KEY")
         or get_env_value("QQ_APP_ID")
         or get_env_value("WEBHOOK_ENABLED")
     )
@@ -2307,6 +2362,8 @@ def setup_gateway(config: dict):
             missing_home.append("Slack")
         if get_env_value("BLUEBUBBLES_SERVER_URL") and not get_env_value("BLUEBUBBLES_HOME_CHANNEL"):
             missing_home.append("BlueBubbles")
+        if get_env_value("SENDBLUE_API_KEY") and not get_env_value("SENDBLUE_HOME_CHANNEL"):
+            missing_home.append("Sendblue")
         if get_env_value("QQ_APP_ID") and not (
             get_env_value("QQBOT_HOME_CHANNEL") or get_env_value("QQ_HOME_CHANNEL")
         ):

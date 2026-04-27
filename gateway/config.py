@@ -66,6 +66,7 @@ class Platform(Enum):
     WECOM_CALLBACK = "wecom_callback"
     WEIXIN = "weixin"
     BLUEBUBBLES = "bluebubbles"
+    SENDBLUE = "sendblue"
     QQBOT = "qqbot"
 
 
@@ -310,6 +311,9 @@ class GatewayConfig:
                 connected.append(platform)
             # BlueBubbles uses extra dict for local server config
             elif platform == Platform.BLUEBUBBLES and config.extra.get("server_url") and config.extra.get("password"):
+                connected.append(platform)
+            # Sendblue uses api_key and api_secret
+            elif platform == Platform.SENDBLUE and config.extra.get("api_key") and config.extra.get("api_secret"):
                 connected.append(platform)
             # QQBot uses extra dict for app credentials
             elif platform == Platform.QQBOT and config.extra.get("app_id") and config.extra.get("client_secret"):
@@ -1237,6 +1241,30 @@ def _apply_env_overrides(config: GatewayConfig) -> None:
             platform=Platform.BLUEBUBBLES,
             chat_id=bluebubbles_home,
             name=os.getenv("BLUEBUBBLES_HOME_CHANNEL_NAME", "Home"),
+        )
+
+    # Sendblue (iMessage/SMS via Sendblue cloud API)
+    sendblue_api_key = os.getenv("SENDBLUE_API_KEY")
+    sendblue_api_secret = os.getenv("SENDBLUE_API_SECRET")
+    if sendblue_api_key and sendblue_api_secret:
+        if Platform.SENDBLUE not in config.platforms:
+            config.platforms[Platform.SENDBLUE] = PlatformConfig()
+        config.platforms[Platform.SENDBLUE].enabled = True
+        config.platforms[Platform.SENDBLUE].extra.update({
+            "api_key": sendblue_api_key,
+            "api_secret": sendblue_api_secret,
+            "api_base": os.getenv("SENDBLUE_API_BASE", "https://api.sendblue.co/api"),
+            "webhook_host": os.getenv("SENDBLUE_WEBHOOK_HOST", "127.0.0.1"),
+            "webhook_port": int(os.getenv("SENDBLUE_WEBHOOK_PORT", "8646")),
+            "webhook_path": os.getenv("SENDBLUE_WEBHOOK_PATH", "/sendblue-webhook"),
+            "default_number": os.getenv("SENDBLUE_DEFAULT_NUMBER", ""),
+        })
+    sendblue_home = os.getenv("SENDBLUE_HOME_CHANNEL")
+    if sendblue_home and Platform.SENDBLUE in config.platforms:
+        config.platforms[Platform.SENDBLUE].home_channel = HomeChannel(
+            platform=Platform.SENDBLUE,
+            chat_id=sendblue_home,
+            name=os.getenv("SENDBLUE_HOME_CHANNEL_NAME", "Home"),
         )
 
     # QQ (Official Bot API v2)
