@@ -1257,6 +1257,7 @@ def _apply_env_overrides(config: GatewayConfig) -> None:
             "webhook_host": os.getenv("SENDBLUE_WEBHOOK_HOST", "127.0.0.1"),
             "webhook_port": int(os.getenv("SENDBLUE_WEBHOOK_PORT", "8646")),
             "webhook_path": os.getenv("SENDBLUE_WEBHOOK_PATH", "/sendblue-webhook"),
+            "webhook_secret": os.getenv("SENDBLUE_WEBHOOK_SECRET", ""),
             "default_number": os.getenv("SENDBLUE_DEFAULT_NUMBER", ""),
         })
     sendblue_home = os.getenv("SENDBLUE_HOME_CHANNEL")

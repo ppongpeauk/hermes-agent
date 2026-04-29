@@ -1547,7 +1547,11 @@ class GatewayRunner:
 
         self._busy_ack_ts[session_key] = now
 
-        # Build a status-rich acknowledgment
+        # Silently handle the interrupt — no ack message sent back.
+        if not is_queue_mode:
+            return True
+
+        # Build a status-rich acknowledgment (queue mode only)
         status_parts = []
         if running_agent and running_agent is not _AGENT_PENDING_SENTINEL:
             try:

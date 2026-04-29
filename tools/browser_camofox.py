@@ -154,11 +154,51 @@ def _get_session(task_id: Optional[str]) -> Dict[str, Any]:
 
 
 def _ensure_tab(task_id: Optional[str], url: str = "about:blank") -> Dict[str, Any]:
-    """Ensure a tab exists for the session, creating one if needed."""
+    """Ensure a tab exists for the session, creating one if needed.
+
+    When managed persistence is enabled, checks for existing tabs on the
+    Camofox server first — this reuses the same browser window across
+    agent turns instead of opening a new Firefox window each time.
+    """
     session = _get_session(task_id)
     if session["tab_id"]:
         return session
     base = get_camofox_url()
+
+    # Managed persistence: look for existing tabs we can reuse.
+    # Each agent turn gets a fresh task_id, which means a new Camofox
+    # session_key. But the user_id is stable across turns, so we can
+    # query for existing tabs by userId and reuse the first one.
+    if session.get("managed"):
+        try:
+            resp = requests.get(
+                f"{base}/tabs",
+                params={"userId": session["user_id"]},
+                timeout=_DEFAULT_TIMEOUT,
+            )
+            if resp.status_code == 200:
+                existing = resp.json().get("tabs", [])
+                if existing:
+                    tab_id = existing[0]["tabId"]
+                    session["tab_id"] = tab_id
+                    # Navigate the reused tab to the requested URL so the
+                    # caller's navigation intent is still fulfilled.
+                    _post(
+                        f"/tabs/{tab_id}/navigate",
+                        {"userId": session["user_id"], "url": url},
+                        timeout=60,
+                    )
+                    logger.debug(
+                        "Reused existing Camofox tab %s for user %s (url=%s)",
+                        tab_id, session["user_id"], url,
+                    )
+                    return session
+        except Exception as exc:
+            logger.debug(
+                "Tab reuse check failed (will create new): %s", exc,
+            )
+
+    # No existing tab found — create a new one
     resp = requests.post(
         f"{base}/tabs",
         json={
